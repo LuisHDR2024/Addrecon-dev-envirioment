@@ -1,0 +1,46 @@
+services:
+  tb-dev:
+    build:
+      context: ./.devcontainer
+      dockerfile: Dockerfile
+    container_name: tb-development
+    restart: unless-stopped
+    volumes:
+      - .:/workspaces/thingsboard:cached
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /workspaces/thingsboard/source
+    command: sleep infinity
+    environment:
+      DB_HOST: postgres-dev
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
+    networks:
+      - tb-development
+
+  postgres-dev:
+    image: postgres:16
+    container_name: tb-development-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: thingsboard
+      POSTGRES_USER: tbdev
+      POSTGRES_PASSWORD: tbdev_password
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - tb-dev-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tbdev -d thingsboard"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tb-development
+
+networks:
+  tb-development:
+    driver: bridge
+
+volumes:
+  tb-dev-postgres:
